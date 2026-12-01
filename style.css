@@ -616,8 +616,8 @@ select:focus { border-color:var(--gold); }
   animation: modal-in .28s ease both;
 }
 @keyframes modal-in { from{opacity:0; transform:scale(.94)} to{opacity:1; transform:none} }
-/* 「依据与勘误」：宽度为常规弹窗的 1.5 倍（520 → 780） */
-.modal.modal-wide { max-width:min(88vw, 780px); }
+/* 「依据与勘误」：宽度为常规弹窗的 1.875 倍（520 → 975），比原宽再扩大 1.25 倍 */
+.modal.modal-wide { max-width:min(88vw, 975px); }
 .modal h3 {
   font-family:var(--sans); font-weight:700; font-size:26px; letter-spacing:.08em;
   margin-bottom:14px; color:var(--text-primary);
@@ -660,6 +660,7 @@ select:focus { border-color:var(--gold); }
 }
 .basis h4:first-child { margin-top:2px; }
 .basis p { font-size:14px; line-height:1.85; }
+.basis p:not(.basis-ver) { text-indent:2em; }
 .basis ol { margin:2px 0 0; padding-left:1.35em; }
 .basis li { font-size:13.5px; line-height:1.8; color:var(--text-secondary); margin-bottom:6px; }
 .basis li:last-child { margin-bottom:0; }
