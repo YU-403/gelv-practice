@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var DATA = window.GELV_DATA || { poems: [], rusheng: [] };
-  var DATA_VERSION = '2026-10-27-v2.2';
+  var DATA_VERSION = '2026-12-10-v2.5';
 
   /* ---------- 音效（Web Audio 合成，无音频文件） ---------- */
   var audioCtx = null;
@@ -125,12 +125,22 @@
      仆←僕 …），显示哪个字形就按哪个字形自身的韵书记载标注（trad.glyphFix）。
      简体显示时仍按简体键口径，与数据层（rusheng/ruPool/ruDual）完全一致。 */
   var GFIX = TRAD.glyphFix || {};
-  function ruFlags(key, glyph) {
+  function ruFlags(key, glyph, right) {
+    var f;
     if (TRAD_ON && glyph) {
-      var f = GFIX[glyph];
-      if (f) return { ru: !!f.ru, trap: !!f.trap, dual: !!f.dual };
+      var fixed = GFIX[glyph];
+      if (fixed) f = { ru: !!fixed.ru, trap: !!fixed.trap, dual: !!fixed.dual };
     }
-    return { ru: RU.has(key) || RU_TRAP.has(key), trap: RU_TRAP.has(key), dual: RU_DUAL.has(key) };
+    if (!f) {
+      var meta = RU_META[key] || {};
+      f = {
+        ru: RU.has(key) || RU_TRAP.has(key),
+        trap: meta.trap !== undefined ? !!meta.trap : RU_TRAP.has(key),
+        dual: meta.dual !== undefined ? !!meta.dual : RU_DUAL.has(key)
+      };
+    }
+    if (right === '○' && f.dual) return { ru: false, trap: false, dual: true };
+    return f;
   }
 
   function setTrad(on) {
@@ -880,9 +890,11 @@
 
   /* ---------- 批改 ---------- */
   function classify(ch, glyph, user, right) {
-    var f = ruFlags(ch, glyph);
+    var f = ruFlags(ch, glyph, right);
+    if (right === '○' && f.dual && !f.ru) return '一般平仄（本句取平；另有入声读法）';
     var dual = f.dual ? '；另有非入声读法' : '';
     if (f.trap) return '古仄今平（入声）：今读平声，易误判' + dual;
+    if (f.ru && f.dual) return '一般平仄（本句取仄；另有入声读法）';
     if (f.ru) return '一般平仄（入声）：今读仍为仄声' + dual;
     return '一般平仄';
   }
@@ -978,7 +990,7 @@
       state.poem.lines.forEach(function (line, li) {
         line.chars.forEach(function (ch, ci) {
           var d = TPoem(state.poem.id, li, ci, ch);   // 显示形按位置取（发/髮、干/乾/幹 …）
-          var f = ruFlags(ch, d);                     // 标注按显示字形取（只/隻、蜡/蠟 …）
+          var f = ruFlags(ch, d, line.tones[ci]);      // 标注按显示字形和本句声调取
           if (!f.ru) return;
           var key = ch + '|' + d;
           if (seen[key]) return;
@@ -1046,7 +1058,7 @@
           var right = line.tones[ci];
           var user = state.answers[li][ci];               // 本人作答：'' / '○' / '●'
           var e = errSet[li + '-' + ci];
-          var f = ruFlags(ch, g);                         // 标注按显示字形取
+          var f = ruFlags(ch, g, right);                   // 标注按显示字形和本句声调取
           var trap = f.trap;                              // 入声·今读平声（易误判）
           var ruOnly = !f.trap && f.ru;                   // 入声·今读仍为仄
           var dualTag = f.dual ? '·两读' : '';
@@ -1060,11 +1072,19 @@
           if (!e) {
             if (user !== '') cell.classList.add('correct');       // 绿：标对
             if (trap) label = { t: '古仄今平（入声）' + dualTag, cls: 'trap-ref ok' };
-            else if (ruOnly) label = { t: '一般平仄（入声）' + dualTag, cls: 'ru-ref ok' };
+            else if (f.dual) label = {
+              t: '一般平仄（本句取' + (right === '○' ? '平' : '仄') + '；另有入声读法）',
+              cls: 'ru-ref ok'
+            };
+            else if (ruOnly) label = { t: '一般平仄（入声）', cls: 'ru-ref ok' };
           } else {
             if (user !== '') cell.classList.add('wrong');         // 红：标错
             if (trap) label = { t: '古仄今平（入声）' + dualTag, cls: 'trap-ref bad' };
-            else if (ruOnly) label = { t: '一般平仄（入声）' + dualTag, cls: 'ru-ref bad' };
+            else if (f.dual) label = {
+              t: '一般平仄（本句取' + (right === '○' ? '平' : '仄') + '；另有入声读法）',
+              cls: 'ru-ref bad'
+            };
+            else if (ruOnly) label = { t: '一般平仄（入声）', cls: 'ru-ref bad' };
             else label = { t: '应为' + (right === '○' ? '平' : '仄'), cls: 'ans-ref' };
           }
           wrap.appendChild(zi); wrap.appendChild(cell);
@@ -1228,10 +1248,11 @@
         '<h4>二、入声字的判定</h4>' +
         '<p>脱离具体诗句的入声练习，依据传统诗韵系统的入声归类判定。一个字只要存在一种可靠的入声读法，就归入入声字；若同时另有非入声读法，批改页以 * 标明“两读”。在具体诗句中，两读字则以书影在该位置采用的读法为准。</p>' +
         '<p>入声核验主要参校王力《诗词格律》附录二《诗韵举要》（中华书局《王力全集》第 18 卷）。该附录的选字“大致以杜甫诗集中所用的字为标准”，并酌收杜诗未出现的常用字，因此它是常用诗韵字表，不是完整字典；附录未收某字，不能据此直接判定它不是入声。</p>' +
-        '<p>项目同时使用《平水韵》106 韵字表、张玉书《佩文韵府》字表及 1618 字多来源入声参考集进行交叉核验。支持结论原则上须有至少两项可靠来源，或有一项文献级来源；仅有单一二手《平水韵》字表支持时，不直接定案。现代普通话读音只用于标记“古仄今平”等易误判情况，词频只用于控制题目常用度，二者都不作为古入声的判定证据。</p>' +
+        '<p>项目同时使用《平水韵》106 韵字表、张玉书《佩文韵府》字表及 1623 字多来源入声参考集进行交叉核验。支持结论原则上须有至少两项可靠来源，或有一项文献级来源；仅有单一二手《平水韵》字表支持时，不直接定案。现代普通话读音只用于标记“古仄今平”等易误判情况，词频只用于控制题目常用度，二者都不作为古入声的判定证据。</p>' +
         '<h4>三、题库与证据强度</h4>' +
         '<p>现题库含七律 37 首、七古 27 段，共 64 个练习单元。入声练习使用 500 个入声字与 300 个非入声干扰字组成的统一题池；其中 500 字题池由 281 个核心兼容字和 219 个扩展筛选字组成。</p>' +
-        '<p>题池规模不等于逐字同等强度的文献证据。核心严格核验层为 271 个入声字和 175 个非入声字；入声部分包括 244 个有王力附录直接支持的字和 27 个由多来源参考集支持的字。另有 7 个待复核字和 3 个来源冲突字，按兼容规则保留在底层题池与审计记录中，但不计入 271 字严格核验集。</p>' +
+        '<p>题池规模不等于逐字同等强度的文献证据。核心严格核验层为 281 个入声字和 175 个非入声字；入声部分包括 244 个有王力附录直接支持的字和 37 个由《广韵》《集韵》等多来源补证的字，当前没有未裁决的 conflict。</p>' +
+        '<p>薄弱字专练使用 1067 字参考表，由逐字四源声调证据重建；其中 26 个原先可能因单一网络来源多出读法的争议字已逐字复核，10 个完成改判。</p>' +
         '<h4>四、已知边界</h4>' +
         '<ol>' +
           '<li><b>字形差异</b>：繁体界面按实际显示的字形判分；干/乾/幹、只/隻/祇 等一简多繁字须按字形或具体诗句位置分别判断。</li>' +
