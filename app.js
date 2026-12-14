@@ -1106,28 +1106,44 @@
             cell.textContent = user;                      // 格子=我的作答
           }
           var label = null;
+          var rightName = right === '○' ? '平' : '仄';
+          function refLabel(text, cls, full) {
+            return { t: text, cls: cls, full: full || text };
+          }
           if (!e) {
             if (user !== '') cell.classList.add('correct');       // 绿：标对
-            if (trap) label = { t: '古仄今平（入声）' + dualTag, cls: 'trap-ref ok' };
-            else if (f.dual) label = {
-              t: '一般平仄（本句取' + (right === '○' ? '平' : '仄') + '；另有入声读法）',
-              cls: 'ru-ref ok'
-            };
-            else if (ruOnly) label = { t: '一般平仄（入声）', cls: 'ru-ref ok' };
+            if (trap) label = refLabel(
+              f.dual ? '古仄今平·两读' : '古仄今平（入声）',
+              'trap-ref ok',
+              '古仄今平（入声）' + dualTag
+            );
+            else if (f.dual) label = refLabel(
+              '取' + rightName + '·两读',
+              'ru-ref ok',
+              '一般平仄（本句取' + rightName + '；另有入声读法）'
+            );
+            else if (ruOnly) label = refLabel('一般平仄（入声）', 'ru-ref ok');
           } else {
             if (user !== '') cell.classList.add('wrong');         // 红：标错
-            if (trap) label = { t: '古仄今平（入声）' + dualTag, cls: 'trap-ref bad' };
-            else if (f.dual) label = {
-              t: '一般平仄（本句取' + (right === '○' ? '平' : '仄') + '；另有入声读法）',
-              cls: 'ru-ref bad'
-            };
-            else if (ruOnly) label = { t: '一般平仄（入声）', cls: 'ru-ref bad' };
-            else label = { t: '应为' + (right === '○' ? '平' : '仄'), cls: 'ans-ref' };
+            if (trap) label = refLabel(
+              f.dual ? '古仄今平·两读' : '古仄今平（入声）',
+              'trap-ref bad',
+              '古仄今平（入声）' + dualTag
+            );
+            else if (f.dual) label = refLabel(
+              '取' + rightName + '·两读',
+              'ru-ref bad',
+              '一般平仄（本句取' + rightName + '；另有入声读法）'
+            );
+            else if (ruOnly) label = refLabel('一般平仄（入声）', 'ru-ref bad');
+            else label = refLabel('应为' + rightName, 'ans-ref');
           }
           wrap.appendChild(zi); wrap.appendChild(cell);
           if (label) {
             var ref = document.createElement('span');
             ref.className = label.cls; ref.textContent = label.t;
+            ref.title = label.full;
+            ref.setAttribute('aria-label', label.full);
             wrap.appendChild(ref);
           }
           half.appendChild(wrap);

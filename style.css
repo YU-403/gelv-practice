@@ -461,27 +461,25 @@ select:focus { border-color:var(--gold); }
 
 /* ---------- 批改 · 作答对照区 ---------- */
 /* 平仄：全篇逐字对照（绿=正确、红=错误，误处下方小字显示你的作答） */
-/* gap 由 30 加大：批改页入声下标最多两行（奇偶错层），需要纵向余量 */
-.review-poem { display:flex; flex-direction:column; gap:44px; margin-top:22px; align-items:center;
-  padding-bottom:46px; }   /* 底部留白：最后一联的入声下标不再压到下方卡片 */
+/* 注文参与正常流，由父容器自动计入高度；联间无需再为绝对定位标签预留大段空白 */
+.review-poem { display:flex; flex-direction:column; gap:28px; margin-top:22px; align-items:center;
+  padding-bottom:28px; }
 .review-poem .line { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; }
 .review-poem .line.couplet { column-gap:30px; row-gap:26px; }
 .review-poem .line.couplet .half { display:flex; gap:8px; }
 .review-poem .ch { position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; }
 .review-poem .cell { cursor:default; }
 .review-poem .ans-ref {
-  position:absolute; top:calc(100% + 1px); left:50%; transform:translateX(-50%);
   font-family:var(--sans); font-size:10px; color:var(--error); white-space:nowrap; letter-spacing:.02em;
 }
 /* ② 古仄今平（入声）／③ 一般平仄（入声）·两读：下标，无论对错都显示
-   注文最长 11 字，故定宽 46px 折行；相邻字以奇偶错层错开，避免压字 */
+   定宽折行并参与正常文档流，父联会随最长注文增高，避免压到下一联 */
 .review-poem .trap-ref,
 .review-poem .ru-ref {
-  position:absolute; top:calc(100% + 1px); left:50%; transform:translateX(-50%);
   width:48px; box-sizing:border-box; text-align:center;
   white-space:normal; line-height:1.15; letter-spacing:0;
   font-family:var(--sans); font-size:10px;
-  padding:0 2px; border-radius:3px;
+  padding:0 2px; margin-top:2px; border-radius:3px;
 }
 .review-poem .trap-ref.ok  { color:var(--success); background:var(--success-bg); }
 .review-poem .trap-ref.bad { color:var(--error);   background:var(--error-bg); }
