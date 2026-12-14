@@ -41,43 +41,10 @@
       osc.start(t0); osc.stop(t0 + dur);
     } catch (e) {}
   }
-  function markTone(f1, f2, type, dur, vol, delay, attack) {
-    if (!SOUND_ON) return;
-    try {
-      var ctx = getAudioCtx(); if (!ctx) return;
-      if (ctx.state === 'suspended') ctx.resume();
-      var t0 = ctx.currentTime + (delay || 0);
-      var osc = ctx.createOscillator(), gain = ctx.createGain();
-      osc.connect(gain); gain.connect(ctx.destination);
-      osc.type = type;
-      osc.frequency.setValueAtTime(f1, t0);
-      if (f2 !== f1) osc.frequency.linearRampToValueAtTime(f2, t0 + dur);
-      gain.gain.setValueAtTime(0.0001, t0);
-      gain.gain.linearRampToValueAtTime(vol, t0 + (attack || 0.004));
-      gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-      osc.start(t0); osc.stop(t0 + dur);
-    } catch (e) {}
-  }
   /* ---- 答题区音效（保持原样：sine 880 / 660+880 / 200 锯齿）---- */
   function playClick()   { beep(880, 'sine', 0.06, 0.15, 0); }
   function playCorrect() { beep(660, 'sine', 0.25, 0.12, 0); beep(880, 'sine', 0.25, 0.12, 0.1); }
   function playWrong()   { beep(200, 'sawtooth', 0.3, 0.1, 0); }
-  /* ---- 平仄作答：平声稳定，仄声折转，清空保持中性 ---- */
-  function playPingMark() {
-    markTone(523.25, 523.25, 'sine', 0.13, 0.085, 0, 0.007);
-    markTone(261.63, 261.63, 'sine', 0.145, 0.018, 0, 0.009);
-  }
-  function playZeMark() {
-    markTone(523.25, 392, 'triangle', 0.105, 0.062, 0, 0.003);
-  }
-  function playClearMark() {
-    markTone(620, 620, 'sine', 0.03, 0.035, 0, 0.002);
-  }
-  function playMark(v) {
-    if (v === '○') playPingMark();
-    else if (v === '●') playZeMark();
-    else playClearMark();
-  }
   /* ---- UI 操作音效：音高更低、时长更短、音色 triangle/square，与答题区错开 ----
      音量也比答题音低一档，避免抢戏 */
   function playNav()    { beep(530, 'triangle', 0.09, 0.07, 0);    beep(790, 'triangle', 0.10, 0.055, 0.085); }
@@ -598,7 +565,7 @@
   }
   function zeSet(i, v) {
     if (ZE.result) return;
-    ZE.ans[i] = v; zePaint(i); playMark(v);
+    ZE.ans[i] = v; zePaint(i); playClick();
   }
   function zeNext() { if (ZE.cur + 1 < ZE.items.length) zeCursor(ZE.cur + 1); }
   function zePrev() { if (ZE.cur > 0) { zeSet(ZE.cur - 1, ''); zeCursor(ZE.cur - 1); } }
@@ -806,7 +773,7 @@
     cell.textContent = next;
     cell.classList.toggle('ping', next === '○');
     cell.classList.toggle('ze', next === '●');
-    playMark(next);
+    playClick();
     // 点击脉冲
 
     cell.classList.remove('pulse'); void cell.offsetWidth; cell.classList.add('pulse');
@@ -848,18 +815,14 @@
     var li = state.cursor.li, ci = state.cursor.ci;
     if (ci > 0) ci--;
     else if (li > 0) { li--; ci = p.lines[li].chars.length - 1; }
-    if (state.answers[li][ci] !== '') {
-      state.answers[li][ci] = '';
-      paint(li, ci);
-      playClearMark();
-    }
+    if (state.answers[li][ci] !== '') { state.answers[li][ci] = ''; paint(li, ci); }
     setCursor(li, ci);
   }
   function setAnswer(li, ci, v) {
     if (state.result) return;
     state.answers[li][ci] = v;
     paint(li, ci);
-    playMark(v);
+    playClick();
   }
   document.addEventListener('keydown', function (e) {
     var pg = activePage();
